@@ -8,14 +8,15 @@
   /* ---------- 常量 ---------- */
   var STORAGE_THEME = 'saoleiyouxia.theme';
   var STORAGE_LEVEL = 'saoleiyouxia.level';
+  var STORAGE_BEST = 'saoleiyouxia.best';
   var DEFAULT_THEME = 'classic';
   var DEFAULT_LEVEL = 'beginner';
   var THEMES = ['classic', 'neon', 'macaron'];
 
   var LEVELS = {
-    beginner: { name: '初级', rows: 9, cols: 9, mines: 10, maxCell: 38 },
-    intermediate: { name: '中级', rows: 16, cols: 16, mines: 40, maxCell: 34 },
-    expert: { name: '高级', rows: 16, cols: 30, mines: 99, maxCell: 30 }
+    beginner: { name: '初级', rows: 9, cols: 9, mines: 10, maxCell: 42 },
+    intermediate: { name: '中级', rows: 16, cols: 16, mines: 40, maxCell: 36 },
+    expert: { name: '高级', rows: 16, cols: 30, mines: 99, maxCell: 32 }
   };
 
   var ICONS = {
@@ -37,20 +38,26 @@
   };
 
   var STATUS_TEXT = {
-    idle: '点击任意格开始，首格保证安全。',
+    idle: '点击任意格开始，首格及周围 8 格保证安全。',
     playing: '排雷中：左键翻开，右键插旗。'
   };
 
   /* ---------- DOM 引用 ---------- */
   var rootEl = document.documentElement;
+  var appEl = document.getElementById('app');
   var shellEl = document.getElementById('game-shell');
   var boardEl = document.getElementById('board');
+  var boardFrameEl = document.querySelector('.board-frame');
   var mineCountEl = document.getElementById('mine-count');
   var timerEl = document.getElementById('timer');
   var restartBtn = document.getElementById('restart');
+  var restartSideBtn = document.getElementById('restart-sidebar');
   var statusEl = document.getElementById('status');
   var boardBadgeEl = document.getElementById('board-badge');
   var windowMetaEl = document.getElementById('window-meta');
+  var progressEl = document.getElementById('progress');
+  var progressFillEl = document.getElementById('progress-fill');
+  var bestChips = Array.prototype.slice.call(document.querySelectorAll('[data-best-level]'));
   var levelButtons = Array.prototype.slice.call(document.querySelectorAll('#level-switch [data-level]'));
   var themeButtons = Array.prototype.slice.call(document.querySelectorAll('#theme-switch [data-theme]'));
 
@@ -74,8 +81,8 @@
     leftDownIndex: null,
     rightDownIndex: null,
     chordHandled: false,
-    lastRevealedIndex: -1,
-    lastRevealedAt: 0
+    bestTimes: {},
+    themeTimer: null
   };
 
   /* ---------- 本地存储 ---------- */
@@ -93,6 +100,63 @@
     } catch (error) {
       /* 隐私模式或 file:// 禁用存储时忽略，不影响游戏运行 */
     }
+  }
+
+  /* ---------- 最佳成绩 ---------- */
+  function readBestTimes() {
+    var raw = readStorage(STORAGE_BEST);
+    var result = {};
+    if (!raw) return result;
+    try {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(LEVELS).forEach(function (key) {
+          var value = parsed[key];
+          if (typeof value === 'number' && isFinite(value) && value >= 0) {
+            result[key] = Math.min(999, Math.floor(value));
+          }
+        });
+      }
+    } catch (error) {
+      /* 存储内容损坏时忽略旧记录 */
+    }
+    return result;
+  }
+
+  function saveBestTimes() {
+    try {
+      writeStorage(STORAGE_BEST, JSON.stringify(state.bestTimes));
+    } catch (error) {
+      /* 忽略 */
+    }
+  }
+
+  function formatBest(value) {
+    return typeof value === 'number' ? value + ' 秒' : '--';
+  }
+
+  function updateBestDisplay() {
+    bestChips.forEach(function (chip) {
+      var levelKey = chip.dataset.bestLevel;
+      var valueEl = chip.querySelector('b');
+      if (valueEl) valueEl.textContent = formatBest(state.bestTimes[levelKey]);
+      var label = LEVELS[levelKey] ? LEVELS[levelKey].name : '最佳成绩';
+      chip.setAttribute(
+        'aria-label',
+        label + '最佳成绩：' + (typeof state.bestTimes[levelKey] === 'number' ? state.bestTimes[levelKey] + ' 秒' : '暂无记录')
+      );
+    });
+  }
+
+  function recordBestTime() {
+    var previous = state.bestTimes[state.levelKey];
+    if (typeof previous !== 'number' || state.elapsed < previous) {
+      state.bestTimes[state.levelKey] = state.elapsed;
+      saveBestTimes();
+      updateBestDisplay();
+      return true;
+    }
+    return false;
   }
 
   /* ---------- 小工具 ---------- */
@@ -175,6 +239,12 @@
   function updateProgress() {
     var safeTotal = state.rows * state.cols - state.mines;
     boardBadgeEl.textContent = '已翻开 ' + state.revealedSafe + '/' + safeTotal;
+    var percent = safeTotal > 0 ? Math.round((state.revealedSafe / safeTotal) * 100) : 0;
+    if (progressFillEl) progressFillEl.style.width = percent + '%';
+    if (progressEl) {
+      progressEl.setAttribute('aria-valuenow', String(percent));
+      progressEl.setAttribute('aria-valuetext', '已翻开 ' + state.revealedSafe + ' / ' + safeTotal + ' 个安全格');
+    }
   }
 
   function updateMeta() {
@@ -199,7 +269,19 @@
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    if (persist) writeStorage(STORAGE_THEME, key);
+    if (persist) {
+      writeStorage(STORAGE_THEME, key);
+      if (appEl) {
+        appEl.classList.remove('theme-swap');
+        void appEl.offsetWidth;
+        appEl.classList.add('theme-swap');
+        if (state.themeTimer !== null) window.clearTimeout(state.themeTimer);
+        state.themeTimer = window.setTimeout(function () {
+          appEl.classList.remove('theme-swap');
+          state.themeTimer = null;
+        }, 420);
+      }
+    }
   }
 
   /* ---------- 计时器 ---------- */
@@ -256,7 +338,7 @@
       el.dataset.index = String(i);
       el.setAttribute('role', 'gridcell');
       el.setAttribute('aria-label', cellLabel(i));
-      el.tabIndex = -1;
+      el.tabIndex = i === 0 ? 0 : -1;
       fragment.appendChild(el);
       elements.push(el);
     }
@@ -291,10 +373,10 @@
     state.leftDownIndex = null;
     state.rightDownIndex = null;
     state.chordHandled = false;
-    state.lastRevealedIndex = -1;
-    state.lastRevealedAt = 0;
 
     buildBoard();
+    clearConfetti();
+    if (boardFrameEl) boardFrameEl.scrollLeft = 0;
     shellEl.classList.remove('is-won', 'is-lost');
     shellEl.dataset.status = 'idle';
     setFace('smile');
@@ -361,14 +443,20 @@
 
     state.started = true;
     startTimer();
+    shellEl.dataset.status = 'playing';
     setStatus(STATUS_TEXT.playing);
   }
 
   /* ---------- 渲染单个格子 ---------- */
-  function renderRevealed(index) {
+  function renderRevealed(index, delayMs) {
     var cell = state.cells[index];
     var el = state.cellEls[index];
     el.classList.remove('pressing', 'denied');
+    if (typeof delayMs === 'number' && delayMs > 0) {
+      el.style.setProperty('--reveal-delay', delayMs + 'ms');
+    } else {
+      el.style.removeProperty('--reveal-delay');
+    }
     el.classList.add('revealed');
     el.classList.toggle('exploded', Boolean(cell.exploded));
 
@@ -408,17 +496,16 @@
       return;
     }
 
-    state.lastRevealedIndex = index;
-    state.lastRevealedAt = Date.now();
-
     var stack = [index];
+    var order = 0;
     while (stack.length > 0) {
       var current = stack.pop();
       var currentCell = state.cells[current];
       if (currentCell.revealed || currentCell.flagged || currentCell.mine) continue;
       currentCell.revealed = true;
       state.revealedSafe += 1;
-      renderRevealed(current);
+      renderRevealed(current, Math.min(order, 16) * 6);
+      order += 1;
       if (currentCell.adjacent === 0) {
         forEachNeighbor(current, function (neighborIndex) {
           var neighbor = state.cells[neighborIndex];
@@ -507,7 +594,9 @@
     shellEl.classList.add('is-won');
     shellEl.dataset.status = 'won';
     setFace('win');
-    setStatus('扫雷成功！用时 ' + state.elapsed + ' 秒。');
+    var isRecord = recordBestTime();
+    setStatus('扫雷成功！用时 ' + state.elapsed + ' 秒。' + (isRecord ? ' 新纪录！' : ''));
+    celebrate();
   }
 
   function loseGame(explodedIndex) {
@@ -543,7 +632,45 @@
     shellEl.classList.add('is-lost');
     shellEl.dataset.status = 'lost';
     setFace('dead');
-    setStatus('踩雷了！点击笑脸重新开始。');
+    setStatus('踩雷了！点击笑脸或「重新开始」再来一局。');
+  }
+
+  /* ---------- 胜利彩带（纯装饰，尊重减少动态效果偏好） ---------- */
+  function prefersReducedMotion() {
+    return Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  function clearConfetti() {
+    var layers = shellEl.querySelectorAll('.confetti-layer');
+    for (var i = 0; i < layers.length; i++) {
+      if (layers[i].parentNode) layers[i].parentNode.removeChild(layers[i]);
+    }
+  }
+
+  function celebrate() {
+    if (prefersReducedMotion()) return;
+    clearConfetti();
+    var layer = document.createElement('div');
+    layer.className = 'confetti-layer';
+    layer.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 26; i++) {
+      var piece = document.createElement('i');
+      piece.style.setProperty('--x', (4 + Math.random() * 92).toFixed(1) + '%');
+      piece.style.setProperty('--drift', ((Math.random() - 0.5) * 220).toFixed(0) + 'px');
+      piece.style.setProperty('--spin', (Math.random() * 900 - 450).toFixed(0) + 'deg');
+      piece.style.setProperty('--delay', (Math.random() * 0.22).toFixed(2) + 's');
+      piece.style.setProperty('--dur', (1.05 + Math.random() * 0.75).toFixed(2) + 's');
+      piece.style.setProperty('--w', (5 + Math.random() * 6).toFixed(1) + 'px');
+      piece.style.setProperty('--h', (3 + Math.random() * 4).toFixed(1) + 'px');
+      piece.style.setProperty('--c', 'var(--confetti-' + (1 + (i % 4)) + ')');
+      layer.appendChild(piece);
+    }
+    shellEl.appendChild(layer);
+    window.setTimeout(function () {
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+    }, 2300);
   }
 
   /* ---------- 鼠标 / 触控输入状态 ---------- */
@@ -576,6 +703,21 @@
     else restoreFace();
   }
 
+  function moveKeyboardFocus(index, rowDelta, colDelta) {
+    var row = Math.floor(index / state.cols);
+    var col = index % state.cols;
+    var nextRow = Math.min(state.rows - 1, Math.max(0, row + rowDelta));
+    var nextCol = Math.min(state.cols - 1, Math.max(0, col + colDelta));
+    var nextIndex = nextRow * state.cols + nextCol;
+    if (nextIndex === index) return;
+    var el = state.cellEls[nextIndex];
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
   function bindBoardEvents() {
     boardEl.addEventListener('contextmenu', function (event) {
       event.preventDefault();
@@ -596,12 +738,6 @@
         if (index === null) return;
         event.preventDefault();
         if (state.gameOver) return;
-
-        // macOS 上 Ctrl+左键 / Cmd+左键 等价于右键：直接插旗，避免误翻开
-        if (event.ctrlKey || event.metaKey) {
-          toggleFlag(index);
-          return;
-        }
 
         if (state.rightDownIndex === index) {
           // 右键先按住、再按左键：和弦
@@ -696,9 +832,52 @@
       var index = eventIndex(event);
       if (index === null || state.gameOver) return;
       event.preventDefault();
-      // 双击刚被本次点击翻开的数字格时，只当做翻开，不立刻和弦，避免误触
-      if (index === state.lastRevealedIndex && Date.now() - state.lastRevealedAt < 600) return;
       chordCell(index);
+    });
+
+    boardEl.addEventListener('focusin', function (event) {
+      var index = eventIndex(event);
+      if (index === null) return;
+      state.cellEls.forEach(function (cellEl, i) {
+        cellEl.tabIndex = i === index ? 0 : -1;
+      });
+    });
+
+    boardEl.addEventListener('keydown', function (event) {
+      var index = eventIndex(event);
+      if (index === null) return;
+      var key = event.key;
+
+      if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') {
+        event.preventDefault();
+        if (key === 'ArrowUp') moveKeyboardFocus(index, -1, 0);
+        else if (key === 'ArrowDown') moveKeyboardFocus(index, 1, 0);
+        else if (key === 'ArrowLeft') moveKeyboardFocus(index, 0, -1);
+        else moveKeyboardFocus(index, 0, 1);
+        return;
+      }
+
+      if (key === ' ' || key === 'Spacebar' || key === 'Enter') {
+        event.preventDefault();
+        if (state.gameOver) return;
+        var cell = state.cells[index];
+        if (cell.revealed) chordCell(index);
+        else revealCell(index);
+        return;
+      }
+
+      if (key === 'f' || key === 'F') {
+        event.preventDefault();
+        if (state.gameOver) return;
+        toggleFlag(index);
+        return;
+      }
+
+      if (key === 'r' || key === 'R') {
+        event.preventDefault();
+        newGame();
+        if (state.cellEls[0]) state.cellEls[0].focus({ preventScroll: true });
+      }
     });
 
     window.addEventListener('blur', cancelInput);
@@ -709,6 +888,12 @@
     restartBtn.addEventListener('click', function () {
       newGame();
     });
+
+    if (restartSideBtn) {
+      restartSideBtn.addEventListener('click', function () {
+        newGame();
+      });
+    }
 
     levelButtons.forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -726,7 +911,6 @@
         if (THEMES.indexOf(key) === -1) return;
         if (key === state.themeKey) return;
         applyTheme(key, true);
-        newGame();
       });
     });
   }
@@ -779,6 +963,18 @@
       },
       newGame: function () {
         newGame();
+      },
+      reveal: function (index) {
+        revealCell(index);
+      },
+      flag: function (index) {
+        toggleFlag(index);
+      },
+      chord: function (index) {
+        chordCell(index);
+      },
+      bestTimes: function () {
+        return JSON.parse(JSON.stringify(state.bestTimes));
       }
     };
   }
@@ -791,9 +987,12 @@
     state.themeKey = THEMES.indexOf(savedTheme) !== -1 ? savedTheme : DEFAULT_THEME;
     state.levelKey = Object.prototype.hasOwnProperty.call(LEVELS, savedLevel) ? savedLevel : DEFAULT_LEVEL;
 
+    state.bestTimes = readBestTimes();
+
     bindBoardEvents();
     bindControls();
     applyTheme(state.themeKey, false);
+    updateBestDisplay();
     newGame();
     installDebugApi();
   }

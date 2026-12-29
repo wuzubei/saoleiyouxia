@@ -26,9 +26,9 @@
     <span class="grid-glow"></span>
   </div>
 
-  <main class="app">
-    <header class="hero">
-      <div class="brand">
+  <main class="app" id="app">
+    <aside class="console" aria-label="游戏控制台">
+      <header class="brand">
         <div class="brand-badge" aria-hidden="true">
           <svg viewBox="0 0 48 48" focusable="false">
             <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
@@ -39,121 +39,170 @@
           </svg>
         </div>
         <div class="brand-text">
-          <p class="eyebrow">MINESWEEPER · 扫雷</p>
+          <p class="eyebrow">MINESWEEPER</p>
           <h1>扫雷游侠</h1>
-          <p class="tagline">三档难度 · 三种皮肤 · 首次点击绝不踩雷</p>
+          <p class="tagline">三档难度 · 三种皮肤 · 首击安全</p>
         </div>
-      </div>
+      </header>
 
-      <div class="toolbar">
-        <div class="control-group" role="group" aria-labelledby="level-label">
-          <span class="control-label" id="level-label">难度</span>
-          <div class="segmented" id="level-switch">
-            <button type="button" class="seg-btn level-btn is-active" data-level="beginner" aria-pressed="true">
-              <span class="seg-main">初级</span>
-              <span class="seg-sub">9×9 · 10 雷</span>
-            </button>
-            <button type="button" class="seg-btn level-btn" data-level="intermediate" aria-pressed="false">
-              <span class="seg-main">中级</span>
-              <span class="seg-sub">16×16 · 40 雷</span>
-            </button>
-            <button type="button" class="seg-btn level-btn" data-level="expert" aria-pressed="false">
-              <span class="seg-main">高级</span>
-              <span class="seg-sub">16×30 · 99 雷</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="control-group" role="group" aria-labelledby="theme-label">
-          <span class="control-label" id="theme-label">皮肤</span>
-          <div class="segmented theme-switch" id="theme-switch">
-            <button type="button" class="seg-btn theme-btn is-active" data-theme="classic" aria-pressed="true">
-              <span class="swatch swatch-classic" aria-hidden="true"></span>
-              <span class="seg-main">经典复古</span>
-            </button>
-            <button type="button" class="seg-btn theme-btn" data-theme="neon" aria-pressed="false">
-              <span class="swatch swatch-neon" aria-hidden="true"></span>
-              <span class="seg-main">暗黑霓虹</span>
-            </button>
-            <button type="button" class="seg-btn theme-btn" data-theme="macaron" aria-pressed="false">
-              <span class="swatch swatch-macaron" aria-hidden="true"></span>
-              <span class="seg-main">清新马卡龙</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <section class="game-shell" id="game-shell" aria-label="扫雷游戏" data-status="idle">
-      <div class="window-bar">
-        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="window-title">扫雷游侠</span>
-        <span class="window-meta" id="window-meta">初级 · 9 × 9</span>
-      </div>
-
-      <div class="cabinet">
-        <div class="hud">
-          <div class="lcd lcd-mines" aria-label="剩余雷数">
-            <span class="lcd-icon" aria-hidden="true">
-              <svg class="lcd-svg" viewBox="0 0 24 24" focusable="false">
-                <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                  <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/>
-                </g>
-                <circle cx="12" cy="12" r="5.4" fill="currentColor"/>
-                <circle cx="10.1" cy="10.1" r="1.5" fill="var(--lcd-shine, rgba(255,255,255,.7))"/>
-              </svg>
+      <section class="control-panel level-panel" aria-labelledby="level-label">
+        <h2 class="control-label" id="level-label">难度</h2>
+        <div class="choice-list" id="level-switch" role="group" aria-labelledby="level-label">
+          <button type="button" class="opt-btn level-btn is-active" data-level="beginner" aria-pressed="true">
+            <span class="level-glyph glyph-beginner" aria-hidden="true"></span>
+            <span class="opt-text">
+              <span class="opt-main">初级</span>
+              <span class="opt-sub">9×9 · 10 雷</span>
             </span>
-            <span class="lcd-digits" id="mine-count">010</span>
-          </div>
-
-          <button type="button" class="face-btn" id="restart" data-face="smile" aria-label="重新开始" title="重新开始">
-            <svg class="face-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-              <circle class="face-head" cx="24" cy="24" r="20"/>
-              <g class="face-eyes">
-                <circle cx="17" cy="19.5" r="2.6"/>
-                <circle cx="31" cy="19.5" r="2.6"/>
-              </g>
-              <g class="face-x-eyes">
-                <path d="M13.6 16.1l7 7M20.6 16.1l-7 7M27.4 16.1l7 7M34.4 16.1l-7 7"/>
-              </g>
-              <g class="face-glasses">
-                <rect x="9.5" y="15" width="12" height="7.4" rx="2.6"/>
-                <rect x="26.5" y="15" width="12" height="7.4" rx="2.6"/>
-                <path class="face-glasses-bridge" d="M21.5 18.2h5"/>
-              </g>
-              <path class="face-smile" d="M14.8 29.2c2.4 5 6 7.5 9.2 7.5s6.8-2.5 9.2-7.5"/>
-              <path class="face-frown" d="M15.5 36.6c2.2-4.6 5.4-6.9 8.5-6.9s6.3 2.3 8.5 6.9"/>
-              <ellipse class="face-oh" cx="24" cy="33.2" rx="3.8" ry="4.8"/>
-            </svg>
           </button>
-
-          <div class="lcd lcd-time" aria-label="计时器">
-            <span class="lcd-icon" aria-hidden="true">
-              <svg class="lcd-svg" viewBox="0 0 24 24" focusable="false">
-                <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
-                <path d="M12 8.6V13l3 2M9.5 3h5M12 3v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
+          <button type="button" class="opt-btn level-btn" data-level="intermediate" aria-pressed="false">
+            <span class="level-glyph glyph-intermediate" aria-hidden="true"></span>
+            <span class="opt-text">
+              <span class="opt-main">中级</span>
+              <span class="opt-sub">16×16 · 40 雷</span>
             </span>
-            <span class="lcd-digits" id="timer">000</span>
+          </button>
+          <button type="button" class="opt-btn level-btn" data-level="expert" aria-pressed="false">
+            <span class="level-glyph glyph-expert" aria-hidden="true"></span>
+            <span class="opt-text">
+              <span class="opt-main">高级</span>
+              <span class="opt-sub">16×30 · 99 雷</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section class="control-panel theme-panel" aria-labelledby="theme-label">
+        <h2 class="control-label" id="theme-label">皮肤</h2>
+        <div class="choice-list" id="theme-switch" role="group" aria-labelledby="theme-label">
+          <button type="button" class="opt-btn theme-btn is-active" data-theme="classic" aria-pressed="true">
+            <span class="swatch swatch-classic" aria-hidden="true"></span>
+            <span class="opt-text">
+              <span class="opt-main">经典复古</span>
+              <span class="opt-sub">Win95 浮雕</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn theme-btn" data-theme="neon" aria-pressed="false">
+            <span class="swatch swatch-neon" aria-hidden="true"></span>
+            <span class="opt-text">
+              <span class="opt-main">暗黑霓虹</span>
+              <span class="opt-sub">赛博霓虹光</span>
+            </span>
+          </button>
+          <button type="button" class="opt-btn theme-btn" data-theme="macaron" aria-pressed="false">
+            <span class="swatch swatch-macaron" aria-hidden="true"></span>
+            <span class="opt-text">
+              <span class="opt-main">清新马卡龙</span>
+              <span class="opt-sub">奶油糖果</span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <div class="console-actions">
+        <button type="button" class="restart-btn" id="restart-sidebar" title="重新开始本局">
+          <svg class="restart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>重新开始</span>
+        </button>
+      </div>
+
+      <section class="records" aria-label="最佳成绩">
+        <span class="records-label">最佳成绩</span>
+        <div class="record-list">
+          <span class="record-chip" data-best-level="beginner">初级 <b>--</b></span>
+          <span class="record-chip" data-best-level="intermediate">中级 <b>--</b></span>
+          <span class="record-chip" data-best-level="expert">高级 <b>--</b></span>
+        </div>
+      </section>
+    </aside>
+
+    <section class="stage" aria-label="扫雷游戏区域">
+      <section class="game-shell" id="game-shell" aria-label="扫雷游戏" data-status="idle">
+        <div class="window-bar">
+          <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window-title">扫雷游侠</span>
+          <span class="window-meta" id="window-meta">初级 · 9 × 9</span>
+        </div>
+
+        <div class="cabinet">
+          <div class="hud">
+            <div class="hud-tile hud-mines">
+              <span class="hud-label" id="mines-label">剩余雷数</span>
+              <div class="lcd lcd-mines" role="group" aria-labelledby="mines-label">
+                <span class="lcd-icon" aria-hidden="true">
+                  <svg class="lcd-svg" viewBox="0 0 24 24" focusable="false">
+                    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/>
+                    </g>
+                    <circle cx="12" cy="12" r="5.4" fill="currentColor"/>
+                    <circle cx="10.1" cy="10.1" r="1.5" fill="var(--lcd-shine, rgba(255,255,255,.7))"/>
+                  </svg>
+                </span>
+                <span class="lcd-digits" id="mine-count">010</span>
+              </div>
+            </div>
+
+            <button type="button" class="face-btn" id="restart" data-face="smile" aria-label="重新开始" title="重新开始">
+              <svg class="face-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                <circle class="face-head" cx="24" cy="24" r="20"/>
+                <g class="face-eyes">
+                  <circle cx="17" cy="19.5" r="2.6"/>
+                  <circle cx="31" cy="19.5" r="2.6"/>
+                </g>
+                <g class="face-x-eyes">
+                  <path d="M13.6 16.1l7 7M20.6 16.1l-7 7M27.4 16.1l7 7M34.4 16.1l-7 7"/>
+                </g>
+                <g class="face-glasses">
+                  <rect x="9.5" y="15" width="12" height="7.4" rx="2.6"/>
+                  <rect x="26.5" y="15" width="12" height="7.4" rx="2.6"/>
+                  <path class="face-glasses-bridge" d="M21.5 18.2h5"/>
+                </g>
+                <path class="face-smile" d="M14.8 29.2c2.4 5 6 7.5 9.2 7.5s6.8-2.5 9.2-7.5"/>
+                <path class="face-frown" d="M15.5 36.6c2.2-4.6 5.4-6.9 8.5-6.9s6.3 2.3 8.5 6.9"/>
+                <ellipse class="face-oh" cx="24" cy="33.2" rx="3.8" ry="4.8"/>
+              </svg>
+            </button>
+
+            <div class="hud-tile hud-time">
+              <span class="hud-label" id="timer-label">计时</span>
+              <div class="lcd lcd-time" role="group" aria-labelledby="timer-label">
+                <span class="lcd-icon" aria-hidden="true">
+                  <svg class="lcd-svg" viewBox="0 0 24 24" focusable="false">
+                    <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12 8.6V13l3 2M9.5 3h5M12 3v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <span class="lcd-digits" id="timer">000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="board-frame">
+            <div class="board" id="board" role="grid" aria-label="扫雷棋盘"></div>
+          </div>
+
+          <div class="status-bar">
+            <span class="status-light" aria-hidden="true"></span>
+            <p id="status" role="status" aria-live="polite">点击任意格开始，首格及周围 8 格保证安全。</p>
+            <div class="progress" id="progress" role="progressbar" aria-label="排雷进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span class="progress-fill" id="progress-fill"></span>
+            </div>
+            <span class="board-badge" id="board-badge">已翻开 0/71</span>
           </div>
         </div>
-
-        <div class="board-frame">
-          <div class="board" id="board" role="grid" aria-label="扫雷棋盘"></div>
-        </div>
-
-        <div class="status-bar">
-          <span class="status-light" aria-hidden="true"></span>
-          <p id="status" role="status" aria-live="polite">点击任意格开始，首格保证安全。</p>
-          <span class="board-badge" id="board-badge">已翻开 0/71</span>
-        </div>
-      </div>
+      </section>
     </section>
 
-    <footer class="tips" aria-label="操作提示">
-      <span><b>左键</b> 翻开格子</span>
-      <span><b>右键</b> 标记 / 取消旗帜</span>
-      <span><b>双击数字</b> 或 <b>左右键同按</b> 快速展开</span>
+    <footer class="help-panel" aria-label="操作提示">
+      <h2 class="control-label">操作提示</h2>
+      <ul class="tips">
+        <li><span class="keycap">左键</span><span>翻开格子</span></li>
+        <li><span class="keycap">右键</span><span>标记 / 取消旗帜</span></li>
+        <li><span class="keycap">双击数字</span><span>或</span><span class="keycap">左右键同按</span><span>快速展开</span></li>
+        <li><span class="keycap">方向键</span><span>+</span><span class="keycap">回车</span><span>键盘排雷</span></li>
+      </ul>
     </footer>
   </main>
 
