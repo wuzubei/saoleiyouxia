@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="classic">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="扫雷游侠：纯原生 HTML/CSS/JS 实现的经典扫雷游戏，支持三档难度与三种皮肤。">
+  <title>扫雷游侠 · 经典扫雷</title>
+  <script>
+    // 在样式生效前恢复上次选择的皮肤，避免刷新时闪烁。
+    try {
+      var savedTheme = window.localStorage.getItem('saoleiyouxia.theme');
+      if (savedTheme === 'classic' || savedTheme === 'neon' || savedTheme === 'macaron') {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+      }
+    } catch (error) {
+      /* 某些浏览器在 file:// 下禁用 localStorage，忽略即可，默认使用经典复古皮肤。 */
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="blob blob-a"></span>
+    <span class="blob blob-b"></span>
+    <span class="blob blob-c"></span>
+    <span class="grid-glow"></span>
+  </div>
+
+  <main class="app">
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 48 48" focusable="false">
+            <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+              <path d="M24 5.5v7M24 35.5v7M5.5 24h7M35.5 24h7M10.9 10.9l5 5M32.1 32.1l5 5M37.1 10.9l-5 5M15.9 32.1l-5 5"/>
+            </g>
+            <circle cx="24" cy="24" r="10" fill="currentColor"/>
+            <circle class="badge-shine" cx="20.5" cy="20.5" r="2.8" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <p class="eyebrow">MINESWEEPER · 扫雷</p>
+          <h1>扫雷游侠</h1>
+          <p class="tagline">三档难度 · 三种皮肤 · 首次点击绝不踩雷</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="control-group" role="group" aria-labelledby="level-label">
+          <span class="control-label" id="level-label">难度</span>
+          <div class="segmented" id="level-switch">
+            <button type="button" class="seg-btn level-btn is-active" data-level="beginner" aria-pressed="true">
+              <span class="seg-main">初级</span>
+              <span class="seg-sub">9×9 · 10 雷</span>
+            </button>
+            <button type="button" class="seg-btn level-btn" data-level="intermediate" aria-pressed="false">
+              <span class="seg-main">中级</span>
+              <span class="seg-sub">16×16 · 40 雷</span>
+            </button>
+            <button type="button" class="seg-btn level-btn" data-level="expert" aria-pressed="false">
+              <span class="seg-main">高级</span>
+              <span class="seg-sub">16×30 · 99 雷</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-group" role="group" aria-labelledby="theme-label">
+          <span class="control-label" id="theme-label">皮肤</span>
+          <div class="segmented theme-switch" id="theme-switch">
+            <button type="button" class="seg-btn theme-btn is-active" data-theme="classic" aria-pressed="true">
+              <span class="swatch swatch-classic" aria-hidden="true"></span>
+              <span class="seg-main">经典复古</span>
+            </button>
+            <button type="button" class="seg-btn theme-btn" data-theme="neon" aria-pressed="false">
+              <span class="swatch swatch-neon" aria-hidden="true"></span>
+              <span class="seg-main">暗黑霓虹</span>
+            </button>
+            <button type="button" class="seg-btn theme-btn" data-theme="macaron" aria-pressed="false">
+              <span class="swatch swatch-macaron" aria-hidden="true"></span>
+              <span class="seg-main">清新马卡龙</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="game-shell" id="game-shell" aria-label="扫雷游戏" data-status="idle">
+      <div class="window-bar">
+        <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="window-title">扫雷游侠</span>
+        <span class="window-meta" id="window-meta">初级 · 9 × 9</span>
+      </div>
+
+      <div class="cabinet">
+        <div class="hud">
+          <div class="lcd lcd-mines" aria-label="剩余雷数">
+            <span class="lcd-icon" aria-hidden="true">
+              <svg class="lcd-svg" viewBox="0 0 24 24" focusable="false">
+                <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4M5.3 5.3l2.8 2.8M15.9 15.9l2.8 2.8M18.7 5.3l-2.8 2.8M8.1 15.9l-2.8 2.8"/>
+                </g>
+                <circle cx="12" cy="12" r="5.4" fill="currentColor"/>
+                <circle cx="10.1" cy="10.1" r="1.5" fill="var(--lcd-shine, rgba(255,255,255,.7))"/>
+              </svg>
+            </span>
+            <span class="lcd-digits" id="mine-count">010</span>
+          </div>
+
+          <button type="button" class="face-btn" id="restart" data-face="smile" aria-label="重新开始" title="重新开始">
+            <svg class="face-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              <circle class="face-head" cx="24" cy="24" r="20"/>
+              <g class="face-eyes">
+                <circle cx="17" cy="19.5" r="2.6"/>
+                <circle cx="31" cy="19.5" r="2.6"/>
+              </g>
+              <g class="face-x-eyes">
+                <path d="M13.6 16.1l7 7M20.6 16.1l-7 7M27.4 16.1l7 7M34.4 16.1l-7 7"/>
+              </g>
+              <g class="face-glasses">
+                <rect x="9.5" y="15" width="12" height="7.4" rx="2.6"/>
+                <rect x="26.5" y="15" width="12" height="7.4" rx="2.6"/>
+                <path class="face-glasses-bridge" d="M21.5 18.2h5"/>
+              </g>
+              <path class="face-smile" d="M14.8 29.2c2.4 5 6 7.5 9.2 7.5s6.8-2.5 9.2-7.5"/>
+              <path class="face-frown" d="M15.5 36.6c2.2-4.6 5.4-6.9 8.5-6.9s6.3 2.3 8.5 6.9"/>
+              <ellipse class="face-oh" cx="24" cy="33.2" rx="3.8" ry="4.8"/>
+            </svg>
+          </button>
+
+          <div class="lcd lcd-time" aria-label="计时器">
+            <span class="lcd-icon" aria-hidden="true">
+              <svg class="lcd-svg" viewBox="0 0 24 24" focusable="false">
+                <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+                <path d="M12 8.6V13l3 2M9.5 3h5M12 3v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="lcd-digits" id="timer">000</span>
+          </div>
+        </div>
+
+        <div class="board-frame">
+          <div class="board" id="board" role="grid" aria-label="扫雷棋盘"></div>
+        </div>
+
+        <div class="status-bar">
+          <span class="status-light" aria-hidden="true"></span>
+          <p id="status" role="status" aria-live="polite">点击任意格开始，首格保证安全。</p>
+          <span class="board-badge" id="board-badge">已翻开 0/71</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="tips" aria-label="操作提示">
+      <span><b>左键</b> 翻开格子</span>
+      <span><b>右键</b> 标记 / 取消旗帜</span>
+      <span><b>双击数字</b> 或 <b>左右键同按</b> 快速展开</span>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
